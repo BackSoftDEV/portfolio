@@ -186,13 +186,12 @@
           rgba(0, 245, 255, 0.018) 4px);
     }
 
-    /* WebGL Optical Card Backlight Layer (Transparent Over Legacy Particle/Grid Background) */
+    /* WebGL Optical Card Backlight Layer (Tight Card Bounding Box Over Legacy Background) */
     /* ARCHIVED NOTE: Previously rendered unified Micro-LED Light Field + Backlight at z-index: 1 */
     #ambient-canvas {
       position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
+      top: 0;
+      left: 0;
       pointer-events: none;
       z-index: 4;
       opacity: 0;
@@ -201,6 +200,10 @@
 
     #ambient-canvas.is-ready {
       opacity: 1;
+    }
+
+    body.is-low-perf #ambient-canvas {
+      display: none !important;
     }
 
     /* ── HUD Telemetry Frames (Corners & Edges) ────────── */
@@ -297,6 +300,94 @@
       width: 100%;
       transform-origin: 50% 50%;
       will-change: transform;
+    }
+
+    /* Lightweight Static CSS Backlight (Active Only in Software / Low-Perf Fallback Mode) */
+    .card-css-backlight {
+      display: none;
+      position: absolute;
+      inset: -72px;
+      border-radius: 68px;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.72;
+      transform: translate3d(0, 0, 0) scale(1);
+      background:
+        radial-gradient(ellipse 68% 62% at 50% 50%,
+          rgba(255, 255, 255, 0.24) 0%,
+          rgba(226, 232, 240, 0.10) 48%,
+          transparent 74%);
+      transition:
+        opacity 600ms cubic-bezier(0.4, 0, 0.2, 1),
+        transform 600ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .card-css-backlight::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 46% 52% at 18% 42%, rgba(245, 61, 143, 0.30) 0%, transparent 70%),
+        radial-gradient(ellipse 52% 44% at 50% 18%, rgba(173, 92, 255, 0.28) 0%, transparent 70%),
+        radial-gradient(ellipse 46% 54% at 84% 48%, rgba(56, 128, 255, 0.32) 0%, transparent 70%),
+        radial-gradient(ellipse 54% 46% at 56% 84%, rgba(56, 224, 186, 0.26) 0%, transparent 70%);
+      opacity: 0;
+      transition: opacity 700ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    body.is-low-perf .card-css-backlight {
+      display: block;
+    }
+
+    body.is-low-perf.is-prismatic .card-css-backlight::after {
+      opacity: 1;
+    }
+
+    body.is-low-perf .card-css-backlight.is-burst {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1.045);
+    }
+
+    /* Software / Low-Perf Mode: Strip Heavy Software Rasterization & Compositing Overhead */
+    body.is-low-perf .grid-backdrop {
+      -webkit-mask-image: none;
+      mask-image: none;
+      opacity: 0.72;
+    }
+
+    body.is-low-perf .scanline-overlay {
+      display: none;
+    }
+
+    body.is-low-perf .stage-wrapper {
+      perspective: none;
+    }
+
+    body.is-low-perf .card-tilt-rig {
+      will-change: auto;
+    }
+
+    body.is-low-perf .coming-card {
+      box-shadow:
+        0 18px 40px -16px rgba(0, 0, 0, 0.78),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    body.is-low-perf .coming-card::before,
+    body.is-low-perf .card-spotlight {
+      display: none !important;
+    }
+
+    body.is-low-perf .hud-dot,
+    body.is-low-perf .badge-signal::before {
+      animation: none;
+    }
+
+    body.is-low-perf .scanner-seg {
+      animation: none;
+      opacity: 0.34;
     }
 
     /* ── Main Bento Obsidian Card (Opaque + Matte Grain) ─ */
@@ -647,19 +738,23 @@
     .scanner-track::before {
       background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.34), transparent);
       opacity: 1;
+      animation-play-state: running;
     }
 
     .scanner-track::after {
       background: linear-gradient(90deg, transparent, rgba(0, 245, 255, 0.45), transparent);
       opacity: 0;
+      animation-play-state: paused;
     }
 
     body.is-prismatic .scanner-track::before {
       opacity: 0;
+      animation-play-state: paused;
     }
 
     body.is-prismatic .scanner-track::after {
       opacity: 1;
+      animation-play-state: running;
     }
 
     @keyframes laserSweep {
@@ -959,7 +1054,7 @@
       color: var(--neon);
     }
 
-    /* ── Custom Cursor Matching Index (GPU translate3d) ── */
+    /* ── Custom Cursor Matching Index (Pure Compositor translate3d + scale) ── */
     #cursor {
       position: fixed;
       top: 0;
@@ -972,13 +1067,10 @@
       border-radius: 50%;
       pointer-events: none;
       z-index: 9999;
-      transform: translate3d(-100px, -100px, 0);
+      transform: translate3d(-100px, -100px, 0) scale(1);
       will-change: transform;
       transition:
-        width 0.2s,
-        height 0.2s,
-        margin 0.2s,
-        opacity 0.2s,
+        opacity 0.2s ease,
         background-color 700ms cubic-bezier(0.4, 0, 0.2, 1),
         box-shadow 700ms cubic-bezier(0.4, 0, 0.2, 1);
       box-shadow: 0 0 14px rgba(255, 255, 255, 0.8);
@@ -987,6 +1079,10 @@
     body.is-prismatic #cursor {
       background: var(--neon);
       box-shadow: 0 0 14px var(--neon);
+    }
+
+    #cursor.is-hover {
+      opacity: 0.9;
     }
 
     #cursor-ring {
@@ -1001,13 +1097,10 @@
       border-radius: 50%;
       pointer-events: none;
       z-index: 9998;
-      transform: translate3d(-100px, -100px, 0);
+      transform: translate3d(-100px, -100px, 0) scale(1);
       will-change: transform;
       transition:
-        width 0.12s cubic-bezier(0.16, 1, 0.3, 1),
-        height 0.12s cubic-bezier(0.16, 1, 0.3, 1),
-        margin 0.12s cubic-bezier(0.16, 1, 0.3, 1),
-        opacity 0.12s cubic-bezier(0.16, 1, 0.3, 1),
+        opacity 0.14s cubic-bezier(0.16, 1, 0.3, 1),
         border-color 700ms cubic-bezier(0.4, 0, 0.2, 1);
       opacity: 0.45;
     }
@@ -1016,24 +1109,12 @@
       border-color: var(--neon);
     }
 
-    body:has(a:hover, button:hover, .btn-back:hover, .btn-primary-cta:hover) #cursor {
-      width: 14px;
-      height: 14px;
-      margin-left: -7px;
-      margin-top: -7px;
-      opacity: 0.9;
-    }
-
-    body:has(a:hover, button:hover, .btn-back:hover, .btn-primary-cta:hover) #cursor-ring {
-      width: 48px;
-      height: 48px;
-      margin-left: -24px;
-      margin-top: -24px;
+    #cursor-ring.is-hover {
       opacity: 0.25;
       border-color: #ffffff;
     }
 
-    body.is-prismatic:has(a:hover, button:hover, .btn-back:hover, .btn-primary-cta:hover) #cursor-ring {
+    body.is-prismatic #cursor-ring.is-hover {
       border-color: var(--neon);
     }
 
@@ -1112,6 +1193,8 @@
       .grid-backdrop::after,
       #particle-canvas,
       #ambient-canvas,
+      .card-css-backlight,
+      .card-css-backlight::after,
       .card-spotlight,
       .card-spotlight::after,
       .title-glow-aura::after,
@@ -1202,6 +1285,7 @@
     <!-- Main Stage Bento Card -->
     <div class="stage-wrapper is-blurring" id="stage">
       <div class="card-tilt-rig" id="cardRig">
+        <div class="card-css-backlight" id="cardBacklight" aria-hidden="true"></div>
         <div class="coming-card is-prismatic" id="card" data-backlight-mode="prismatic">
           <div class="card-spotlight" id="spotlight"></div>
 
@@ -1281,12 +1365,13 @@
     setInterval(updateClock, 1000);
     updateClock();
 
-    /* ── Unified Stage Engine (Legacy Particle Mesh + WebGL Optical Card Backlight) ── */
+    /* ── Unified Stage Engine (Legacy Particle Mesh + WebGL Optical Card Backlight + Software Fallback) ── */
     (function () {
       const canvas = document.getElementById('ambient-canvas');
       const particleCanvas = document.getElementById('particle-canvas');
       const stage = document.getElementById('stage');
       const cardRig = document.getElementById('cardRig');
+      const cardBacklight = document.getElementById('cardBacklight');
       const card = document.getElementById('card');
       const spotlight = document.getElementById('spotlight');
       const cur = document.getElementById('cursor');
@@ -1300,37 +1385,13 @@
       const DEG2RAD = Math.PI / 180;
       const TWO_PI = Math.PI * 2;
 
-      // Bake tiny static 128x128 matte film grain texture once for opaque card surface
-      (function bakeCardGrain() {
-        try {
-          const tile = document.createElement('canvas');
-          tile.width = 128;
-          tile.height = 128;
-          const tctx = tile.getContext('2d');
-          if (!tctx || typeof tctx.createImageData !== 'function') return;
-          const img = tctx.createImageData(128, 128);
-          const data = img.data;
-          let seed = 1337;
-          for (let i = 0; i < data.length; i += 4) {
-            seed = (seed * 1664525 + 1013904223) >>> 0;
-            const v = (seed >>> 24) & 255;
-            data[i] = v;
-            data[i + 1] = v;
-            data[i + 2] = v;
-            data[i + 3] = 255;
-          }
-          tctx.putImageData(img, 0, 0);
-          if (typeof tile.toDataURL === 'function') {
-            card.style.setProperty('--card-grain-url', `url(${tile.toDataURL('image/png')})`);
-          }
-        } catch (e) { }
-      })();
-
       // Viewport & cached untransformed card geometry (zero getBoundingClientRect in pointermove)
       let vw = window.innerWidth || 1280;
       let vh = window.innerHeight || 720;
       let scaleCap = 1.0;
       let scale = 1.0;
+      let glLeft = 0, glTop = 0, glCssW = vw, glCssH = vh;
+      let lowPerfMode = false;
       /* === ARCHIVED BACKGROUND (Micro-LED Light Field): grid state ===
       let spacing = 24;
       let gridOffsetX = 0;
@@ -1344,6 +1405,8 @@
       let mx = vw * 0.5, my = vh * 0.5;
       let rx = mx, ry = my;
       let pointerActive = false, hasPointer = false;
+      let cursorHovering = false;
+      let curScale = 1, ringScale = 1;
       let lastPointerMoveNow = 0;
       const POINTER_IDLE_MS = 3500;
       const ORBIT_SPEED = 1.75;
@@ -1362,16 +1425,19 @@
       const ENTRANCE_DUR = 0.9;
       let lastTransformKey = '';
       let lastSpotKey = '';
-      let lastCursorKey = '';
+      let lastCurStr = '';
+      let lastRingStr = '';
 
       let prismaticMode = true;
       let themeMix = 1;
       let burstTimer = 0;
       let burstPeak = 1.0;
+      let burstCssTimer = null;
 
-      // Loop, idle throttle & one-way adaptive scale governor
+      // Loop, idle throttle & two-stage adaptive performance governor
       let rafId = null;
       let lastTime = 0;
+      let lastCursorTime = 0;
       let lastDrawNow = 0;
       let elapsed = 1.6;
       let lastInputNow = 0;
@@ -1382,22 +1448,27 @@
       const START_NOW = performance.now();
       const invH = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
 
-      // Legacy Cyber Particle Mesh (45 interactive nodes, mouse repulsion, zero shadowBlur)
+      // Legacy Cyber Particle Mesh (Adaptive node count, mouse repulsion, zero shadowBlur)
       const pCtx = particleCanvas ? particleCanvas.getContext('2d') : null;
-      const PARTICLE_COUNT = 45;
       const CONNECT_DIST = 120;
       const CONNECT_DIST_SQ = CONNECT_DIST * CONNECT_DIST;
       const REPEL_DIST = 130;
       const particles = [];
 
+      function getTargetParticleCount() {
+        if (vw < 768) return 24;
+        return lowPerfMode ? 32 : 45;
+      }
+
       function initParticles() {
         particles.length = 0;
+        const count = getTargetParticleCount();
         let seed = 4207;
         const rand = () => {
           seed = (seed * 1664525 + 1013904223) >>> 0;
           return seed / 4294967296;
         };
-        for (let i = 0; i < PARTICLE_COUNT; i++) {
+        for (let i = 0; i < count; i++) {
           const baseAlpha = rand() * 0.45 + 0.25;
           particles.push({
             x: rand() * vw,
@@ -1477,13 +1548,15 @@
           }
         }
 
-        // Draw particle halos + cores (replaces expensive shadowBlur = 8)
+        // Draw particle dots (single-pass crisp cores in Software/Low-Perf mode, dual halo+core on GPU)
         for (let i = 0; i < particles.length; i++) {
           const p = particles[i];
-          pCtx.beginPath();
-          pCtx.arc(p.x, p.y, p.radius * 2.4, 0, TWO_PI);
-          pCtx.fillStyle = `rgba(${pr}, ${pg}, ${pb}, ${(p.alpha * 0.22).toFixed(3)})`;
-          pCtx.fill();
+          if (!lowPerfMode) {
+            pCtx.beginPath();
+            pCtx.arc(p.x, p.y, p.radius * 2.4, 0, TWO_PI);
+            pCtx.fillStyle = `rgba(${pr}, ${pg}, ${pb}, ${(p.alpha * 0.22).toFixed(3)})`;
+            pCtx.fill();
+          }
 
           pCtx.beginPath();
           pCtx.arc(p.x, p.y, p.radius, 0, TWO_PI);
@@ -1527,7 +1600,7 @@
         invH[8] = (a * e) * invDet;
       }
 
-      // WebGL 1.0 Optical Card Backlight (Transparent premultiplied overlay over Legacy Background)
+      // WebGL 1.0 Optical Card Backlight (Hardware GPU Only — Software Renderers Auto-Fallback to CSS)
       // ARCHIVED NOTE: Set alpha: false to re-enable opaque unified Micro-LED shader
       const glOpts = {
         alpha: true,
@@ -1535,12 +1608,25 @@
         antialias: false,
         depth: false,
         stencil: false,
-        powerPreference: 'high-performance'
+        powerPreference: 'high-performance',
+        failIfMajorPerformanceCaveat: true
       };
       let gl = null;
       let glProg = null;
       let glBuf = null;
       let locs = null;
+
+      function isSoftwareWebGL(ctx) {
+        if (!ctx) return true;
+        try {
+          const ext = ctx.getExtension('WEBGL_debug_renderer_info');
+          if (!ext) return false;
+          const renderer = String(ctx.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '');
+          return /swiftshader|llvmpipe|software|basic render driver|mesa offscreen|subzero/i.test(renderer);
+        } catch (e) {
+          return false;
+        }
+      }
 
       const vsSrc = `
         attribute vec2 a_pos;
@@ -1791,7 +1877,10 @@
             gl = null;
           }
         }
-        if (!gl) return false;
+        if (!gl || isSoftwareWebGL(gl)) {
+          gl = null;
+          return false;
+        }
 
         const compile = (type, src) => {
           const sh = gl.createShader(type);
@@ -1855,8 +1944,65 @@
         return true;
       }
 
-      initWebGL();
-      const ctx2d = !gl ? canvas.getContext('2d') : null;
+      function enterLowPerfMode() {
+        if (lowPerfMode) return;
+        lowPerfMode = true;
+        document.body.classList.add('is-low-perf');
+        if (gl) {
+          try {
+            if (glBuf) gl.deleteBuffer(glBuf);
+            if (glProg) gl.deleteProgram(glProg);
+            const loseExt = gl.getExtension('WEBGL_lose_context');
+            if (loseExt) loseExt.loseContext();
+          } catch (e) { }
+        }
+        gl = null;
+        glProg = null;
+        glBuf = null;
+        locs = null;
+        canvas.width = 1;
+        canvas.height = 1;
+        targetTiltX = 0;
+        targetTiltY = 0;
+        curTiltX = 0;
+        curTiltY = 0;
+        if (entranceElapsed >= ENTRANCE_DUR) {
+          cardRig.style.transform = '';
+          lastTransformKey = 'flat';
+        }
+        if (spotlight) spotlight.classList.remove('is-visible');
+        initParticles();
+      }
+
+      if (!initWebGL()) {
+        enterLowPerfMode();
+      } else {
+        // Bake tiny static 128x128 matte film grain texture once (GPU mode only)
+        (function bakeCardGrain() {
+          try {
+            const tile = document.createElement('canvas');
+            tile.width = 128;
+            tile.height = 128;
+            const tctx = tile.getContext('2d');
+            if (!tctx || typeof tctx.createImageData !== 'function') return;
+            const img = tctx.createImageData(128, 128);
+            const data = img.data;
+            let seed = 1337;
+            for (let i = 0; i < data.length; i += 4) {
+              seed = (seed * 1664525 + 1013904223) >>> 0;
+              const v = (seed >>> 24) & 255;
+              data[i] = v;
+              data[i + 1] = v;
+              data[i + 2] = v;
+              data[i + 3] = 255;
+            }
+            tctx.putImageData(img, 0, 0);
+            if (typeof tile.toDataURL === 'function') {
+              card.style.setProperty('--card-grain-url', `url(${tile.toDataURL('image/png')})`);
+            }
+          } catch (e) { }
+        })();
+      }
 
       function syncMetrics() {
         const prevW = vw, prevH = vh;
@@ -1864,33 +2010,7 @@
         vh = window.innerHeight || 720;
         scale = Math.min(window.devicePixelRatio || 1, scaleCap);
 
-        canvas.width = Math.max(1, Math.floor(vw * scale));
-        canvas.height = Math.max(1, Math.floor(vh * scale));
-
-        if (particleCanvas && pCtx) {
-          particleCanvas.width = Math.max(1, Math.floor(vw * scale));
-          particleCanvas.height = Math.max(1, Math.floor(vh * scale));
-          pCtx.setTransform(scale, 0, 0, scale, 0, 0);
-          if (particles.length === 0) {
-            initParticles();
-          } else if (prevW > 0 && prevH > 0) {
-            const sx = vw / prevW, sy = vh / prevH;
-            for (let i = 0; i < particles.length; i++) {
-              particles[i].x = Math.max(0, Math.min(vw, particles[i].x * sx));
-              particles[i].y = Math.max(0, Math.min(vh, particles[i].y * sy));
-            }
-          }
-        }
-
-        /* === ARCHIVED BACKGROUND (Micro-LED Light Field): grid layout ===
-        spacing = vw < 768 ? 32 : 24;
-        const cols = Math.ceil(vw / spacing) + 1;
-        const rows = Math.ceil(vh / spacing) + 1;
-        gridOffsetX = (vw - (cols - 1) * spacing) * 0.5;
-        gridOffsetY = (vh - (rows - 1) * spacing) * 0.5;
-        === END ARCHIVED === */
-
-        // Read untransformed stage bounds (never skewed by cardRig 3D tilt or entrance)
+        // Read untransformed stage bounds first (never skewed by cardRig 3D tilt or entrance)
         const stageRect = stage && typeof stage.getBoundingClientRect === 'function'
           ? stage.getBoundingClientRect()
           : card.getBoundingClientRect();
@@ -1903,85 +2023,50 @@
         cardRadius = computed ? (parseFloat(computed.borderRadius) || 32) : 32;
         bleed = vw < 768 ? 140 : 240;
 
-        if (gl) {
+        if (particleCanvas && pCtx) {
+          const pScale = lowPerfMode ? 1 : scale;
+          particleCanvas.width = Math.max(1, Math.floor(vw * pScale));
+          particleCanvas.height = Math.max(1, Math.floor(vh * pScale));
+          pCtx.setTransform(pScale, 0, 0, pScale, 0, 0);
+          const targetCount = getTargetParticleCount();
+          if (particles.length !== targetCount) {
+            initParticles();
+          } else if (prevW > 0 && prevH > 0) {
+            const sx = vw / prevW, sy = vh / prevH;
+            for (let i = 0; i < particles.length; i++) {
+              particles[i].x = Math.max(0, Math.min(vw, particles[i].x * sx));
+              particles[i].y = Math.max(0, Math.min(vh, particles[i].y * sy));
+            }
+          }
+        }
+
+        // Size WebGL canvas tightly around the card + backlight bleed (cuts wasted full-screen shader pixels)
+        if (!lowPerfMode && gl) {
+          const margin = bleed + 48;
+          glLeft = Math.max(0, Math.floor(cardCX - cardW * 0.5 - margin));
+          glTop = Math.max(0, Math.floor(cardCY - cardH * 0.5 - margin));
+          const glRight = Math.min(vw, Math.ceil(cardCX + cardW * 0.5 + margin));
+          const glBottom = Math.min(vh, Math.ceil(cardCY + cardH * 0.5 + margin));
+          glCssW = Math.max(1, glRight - glLeft);
+          glCssH = Math.max(1, glBottom - glTop);
+
+          canvas.style.left = glLeft + 'px';
+          canvas.style.top = glTop + 'px';
+          canvas.style.width = glCssW + 'px';
+          canvas.style.height = glCssH + 'px';
+          canvas.width = Math.max(1, Math.round(glCssW * scale));
+          canvas.height = Math.max(1, Math.round(glCssH * scale));
           gl.viewport(0, 0, canvas.width, canvas.height);
-        } else if (ctx2d) {
-          ctx2d.setTransform(scale, 0, 0, scale, 0, 0);
         }
 
         if (reducedMotion && revealed) renderFrame(0, performance.now());
-      }
-
-      // Lightweight transparent Canvas 2D backlight fallback when WebGL is unavailable
-      function draw2DFallback(smoothBurst) {
-        if (!ctx2d) return;
-        ctx2d.clearRect(0, 0, vw, vh);
-        const halfW = cardW * 0.5;
-        const halfH = cardH * 0.5;
-
-        /* === ARCHIVED BACKGROUND (Micro-LED Light Field 2D fallback) ===
-        const bgR = (5 + 2 * themeMix) | 0;
-        const bgG = (6 + 5 * themeMix) | 0;
-        const bgB = (8 + 12 * themeMix) | 0;
-        ctx2d.fillStyle = `rgb(${bgR}, ${bgG}, ${bgB})`;
-        ctx2d.fillRect(0, 0, vw, vh);
-        const step = vw < 768 ? 44 : 36;
-        const infR = vw < 768 ? 150 : 220;
-        const rBase = (210 + (0 - 210) * themeMix) | 0;
-        const gBase = (216 + (235 - 216) * themeMix) | 0;
-        const bBase = (226 + (255 - 226) * themeMix) | 0;
-        for (let y = step * 0.5; y < vh; y += step) {
-          for (let x = step * 0.5; x < vw; x += step) {
-            if (Math.abs(x - cardCX) < halfW - 6 && Math.abs(y - cardCY) < halfH - 6) continue;
-            const wave = Math.sin(x * 0.012 + elapsed * 0.8 + Math.cos(y * 0.01 - elapsed * 0.45));
-            const amb = Math.max(0, wave * 0.5 + 0.35);
-            const a = Math.min(0.85, (0.1 + amb * 0.32) * (1 - Math.max(0, (y / vh - 0.6) / 0.4)));
-            ctx2d.fillStyle = `rgba(${rBase}, ${gBase}, ${bBase}, ${a.toFixed(2)})`;
-            ctx2d.beginPath();
-            ctx2d.arc(x, y, 1.1, 0, TWO_PI);
-            ctx2d.fill();
-          }
-        }
-        === END ARCHIVED === */
-
-        // Simplified transparent card backlight halo over legacy particle/grid background
-        const ang = Math.atan2(smoothMY, smoothMX);
-        const lobes = themeMix > 0.08
-          ? [
-            { x: cardCX - halfW, y: cardCY, c: `rgba(245, 61, 143, ${(0.48 * themeMix).toFixed(2)})` },
-            { x: cardCX, y: cardCY - halfH, c: `rgba(173, 92, 255, ${(0.48 * themeMix).toFixed(2)})` },
-            { x: cardCX + halfW, y: cardCY, c: `rgba(56, 128, 255, ${(0.48 * themeMix).toFixed(2)})` },
-            { x: cardCX, y: cardCY + halfH, c: `rgba(82, 224, 178, ${(0.45 * themeMix).toFixed(2)})` }
-          ]
-          : [{ x: cardCX + Math.cos(ang) * halfW, y: cardCY + Math.sin(ang) * halfH, c: 'rgba(245, 248, 255, 0.62)' }];
-
-        for (let i = 0; i < lobes.length; i++) {
-          const l = lobes[i];
-          const r = bleed * (1.1 + smoothBurst * 0.32);
-          const g = ctx2d.createRadialGradient(l.x, l.y, 4, l.x, l.y, r);
-          g.addColorStop(0, l.c);
-          g.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          ctx2d.fillStyle = g;
-          ctx2d.fillRect(cardCX - halfW - bleed, cardCY - halfH - bleed, cardW + bleed * 2, cardH + bleed * 2);
-        }
-
-        ctx2d.save();
-        ctx2d.globalCompositeOperation = 'destination-out';
-        ctx2d.beginPath();
-        if (typeof ctx2d.roundRect === 'function') {
-          ctx2d.roundRect(cardCX - halfW, cardCY - halfH, cardW, cardH, cardRadius);
-        } else {
-          ctx2d.rect(cardCX - halfW, cardCY - halfH, cardW, cardH);
-        }
-        ctx2d.fill();
-        ctx2d.restore();
       }
 
       function revealLayers() {
         if (revealed) return;
         revealed = true;
         requestAnimationFrame(() => {
-          canvas.classList.add('is-ready');
+          if (!lowPerfMode) canvas.classList.add('is-ready');
           if (particleCanvas) particleCanvas.classList.add('is-ready');
         });
         if (stage) {
@@ -1993,11 +2078,46 @@
         }
       }
 
+      // Dedicated pure-compositor cursor renderer (zero layout reads, zero WebGL coupling)
+      function syncCursorDot() {
+        if (!canHover || !cur || !hasPointer) return;
+        const cStr = `translate3d(${mx.toFixed(1)}px, ${my.toFixed(1)}px, 0) scale(${curScale.toFixed(3)})`;
+        if (cStr !== lastCurStr) {
+          lastCurStr = cStr;
+          cur.style.transform = cStr;
+        }
+      }
+
+      function updateCursor(dt) {
+        if (!canHover || !cur || !ring || !hasPointer) return;
+        const cLerp = reducedMotion ? 1 : (1 - Math.exp(-dt * 12));
+        const sLerp = reducedMotion ? 1 : (1 - Math.exp(-dt * 16));
+        rx += (mx - rx) * cLerp;
+        ry += (my - ry) * cLerp;
+        if (Math.abs(mx - rx) < 0.08) rx = mx;
+        if (Math.abs(my - ry) < 0.08) ry = my;
+
+        const targetCurScale = cursorHovering ? 1.75 : 1;
+        const targetRingScale = cursorHovering ? 1.5 : 1;
+        curScale += (targetCurScale - curScale) * sLerp;
+        ringScale += (targetRingScale - ringScale) * sLerp;
+        if (Math.abs(targetCurScale - curScale) < 0.004) curScale = targetCurScale;
+        if (Math.abs(targetRingScale - ringScale) < 0.004) ringScale = targetRingScale;
+
+        syncCursorDot();
+        const rStr = `translate3d(${rx.toFixed(1)}px, ${ry.toFixed(1)}px, 0) scale(${ringScale.toFixed(3)})`;
+        if (rStr !== lastRingStr) {
+          lastRingStr = rStr;
+          ring.style.transform = rStr;
+        }
+      }
+
       function renderFrame(dt, now) {
         // 1. Entrance animation synced with cardRig and homography
         let entranceY = 0;
         let entranceScale = 1;
-        if (!reducedMotion && entranceElapsed < ENTRANCE_DUR) {
+        const isEntering = !reducedMotion && entranceElapsed < ENTRANCE_DUR;
+        if (isEntering) {
           entranceElapsed = Math.min(ENTRANCE_DUR, entranceElapsed + dt);
           const u = entranceElapsed / ENTRANCE_DUR;
           const ease = 1 - Math.pow(1 - u, 3);
@@ -2008,102 +2128,67 @@
           cardRig.style.opacity = '1';
         }
 
-        // 2. Smooth 3D tilt (synced in same frame as u_invH)
-        if (canHover && !reducedMotion && pointerActive) {
-          const dx = Math.max(-1, Math.min(1, (mx - cardCX) / (vw * 0.5)));
-          const dy = Math.max(-1, Math.min(1, (my - cardCY) / (vh * 0.5)));
-          targetTiltX = -dy * 1.4;
-          targetTiltY = dx * 1.8;
+        // 2. Smooth 3D tilt & spotlight (Hardware GPU mode only; flat & zero repaint in Software mode)
+        if (lowPerfMode) {
+          if (isEntering) {
+            const txStr = entranceY.toFixed(2);
+            const scStr = entranceScale.toFixed(4);
+            const tfKey = `flat|${txStr}|${scStr}`;
+            if (tfKey !== lastTransformKey) {
+              lastTransformKey = tfKey;
+              cardRig.style.transform = `translate3d(0px, ${txStr}px, 0px) scale(${scStr})`;
+            }
+          } else if (lastTransformKey !== 'flat') {
+            lastTransformKey = 'flat';
+            cardRig.style.transform = '';
+          }
         } else {
-          targetTiltX = 0;
-          targetTiltY = 0;
-        }
-
-        const tiltLerp = reducedMotion ? 1 : (1 - Math.exp(-dt * 10));
-        curTiltX += (targetTiltX - curTiltX) * tiltLerp;
-        curTiltY += (targetTiltY - curTiltY) * tiltLerp;
-        if (Math.abs(targetTiltX - curTiltX) < 0.001) curTiltX = targetTiltX;
-        if (Math.abs(targetTiltY - curTiltY) < 0.001) curTiltY = targetTiltY;
-
-        const txStr = entranceY.toFixed(2);
-        const scStr = entranceScale.toFixed(4);
-        const rxStr = curTiltX.toFixed(3);
-        const ryStr = curTiltY.toFixed(3);
-        const tfKey = `${txStr}|${scStr}|${rxStr}|${ryStr}`;
-        if (tfKey !== lastTransformKey) {
-          lastTransformKey = tfKey;
-          cardRig.style.transform = `translate3d(0px, ${txStr}px, 0px) scale(${scStr}) rotateX(${rxStr}deg) rotateY(${ryStr}deg)`;
-          updateInvHomography(curTiltX, curTiltY, entranceY, entranceScale);
-        }
-
-        // 3. GPU-composited cursor & card spotlight (translate3d only, zero layout reads)
-        if (canHover && cur && ring && hasPointer) {
-          const cLerp = reducedMotion ? 1 : (1 - Math.exp(-dt * 10.5));
-          rx += (mx - rx) * cLerp;
-          ry += (my - ry) * cLerp;
-          const cKey = `${mx.toFixed(1)}|${my.toFixed(1)}|${rx.toFixed(1)}|${ry.toFixed(1)}`;
-          if (cKey !== lastCursorKey) {
-            lastCursorKey = cKey;
-            cur.style.transform = `translate3d(${mx.toFixed(1)}px, ${my.toFixed(1)}px, 0)`;
-            ring.style.transform = `translate3d(${rx.toFixed(1)}px, ${ry.toFixed(1)}px, 0)`;
+          if (canHover && !reducedMotion && pointerActive) {
+            const dx = Math.max(-1, Math.min(1, (mx - cardCX) / (vw * 0.5)));
+            const dy = Math.max(-1, Math.min(1, (my - cardCY) / (vh * 0.5)));
+            targetTiltX = -dy * 1.4;
+            targetTiltY = dx * 1.8;
+          } else {
+            targetTiltX = 0;
+            targetTiltY = 0;
           }
-        }
 
-        if (canHover && !reducedMotion && spotlight) {
-          if (pointerActive) {
-            const sx = mx - (cardCX - cardW * 0.5);
-            const sy = my - (cardCY - cardH * 0.5);
-            const sKey = `${sx.toFixed(1)}|${sy.toFixed(1)}`;
-            if (sKey !== lastSpotKey) {
-              lastSpotKey = sKey;
-              spotlight.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0)`;
+          const tiltLerp = reducedMotion ? 1 : (1 - Math.exp(-dt * 10));
+          curTiltX += (targetTiltX - curTiltX) * tiltLerp;
+          curTiltY += (targetTiltY - curTiltY) * tiltLerp;
+          if (Math.abs(targetTiltX - curTiltX) < 0.001) curTiltX = targetTiltX;
+          if (Math.abs(targetTiltY - curTiltY) < 0.001) curTiltY = targetTiltY;
+
+          const txStr = entranceY.toFixed(2);
+          const scStr = entranceScale.toFixed(4);
+          const rxStr = curTiltX.toFixed(3);
+          const ryStr = curTiltY.toFixed(3);
+          const tfKey = `${txStr}|${scStr}|${rxStr}|${ryStr}`;
+          if (tfKey !== lastTransformKey) {
+            lastTransformKey = tfKey;
+            cardRig.style.transform = `translate3d(0px, ${txStr}px, 0px) scale(${scStr}) rotateX(${rxStr}deg) rotateY(${ryStr}deg)`;
+            updateInvHomography(curTiltX, curTiltY, entranceY, entranceScale);
+          }
+
+          if (canHover && !reducedMotion && spotlight) {
+            if (pointerActive) {
+              const sx = mx - (cardCX - cardW * 0.5);
+              const sy = my - (cardCY - cardH * 0.5);
+              const sKey = `${sx.toFixed(1)}|${sy.toFixed(1)}`;
+              if (sKey !== lastSpotKey) {
+                lastSpotKey = sKey;
+                spotlight.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0)`;
+              }
+              if (!spotlight.classList.contains('is-visible')) {
+                spotlight.classList.add('is-visible');
+              }
+            } else if (spotlight.classList.contains('is-visible')) {
+              spotlight.classList.remove('is-visible');
             }
-            if (!spotlight.classList.contains('is-visible')) {
-              spotlight.classList.add('is-visible');
-            }
-          } else if (spotlight.classList.contains('is-visible')) {
-            spotlight.classList.remove('is-visible');
           }
         }
 
-        // 4. Smooth backlight focus, themeMix & 360-degree click burst
-        const pointerTracking = hasPointer && pointerActive && (now - lastPointerMoveNow) < POINTER_IDLE_MS;
-        const orbitRX = cardW * 0.62;
-        const orbitRY = cardH * 0.72;
-
-        if (!pointerTracking && !reducedMotion) {
-          orbitPhase = (orbitPhase + dt * ORBIT_SPEED) % TWO_PI;
-          targetMX = Math.cos(orbitPhase) * orbitRX;
-          targetMY = Math.sin(orbitPhase) * orbitRY;
-        } else if (pointerTracking) {
-          targetMX = mx - cardCX;
-          targetMY = my - cardCY;
-        }
-
-        const followRate = pointerTracking ? 8.5 : 7.0;
-        const follow = reducedMotion ? 1 : (1 - Math.exp(-dt * followRate));
-        smoothMX += (targetMX - smoothMX) * follow;
-        smoothMY += (targetMY - smoothMY) * follow;
-
-        if (pointerTracking) {
-          const nx = smoothMX / Math.max(orbitRX, 1);
-          const ny = smoothMY / Math.max(orbitRY, 1);
-          if (nx * nx + ny * ny > 1e-4) {
-            orbitPhase = Math.atan2(ny, nx);
-          }
-        }
-
-        /* === ARCHIVED BACKGROUND (Micro-LED Light Field): pointer halo easing ===
-        const targetStrength = (!reducedMotion && canHover && pointerActive) ? 1 : 0;
-        const ptrLerp = reducedMotion ? 1 : (1 - Math.exp(-dt * 5.5));
-        pointerStrength += (targetStrength - pointerStrength) * ptrLerp;
-        if (Math.abs(targetStrength - pointerStrength) < 0.002) pointerStrength = targetStrength;
-
-        const posLerp = reducedMotion ? 1 : (1 - Math.exp(-dt * 7.5));
-        smoothPtrX += (mx - smoothPtrX) * posLerp;
-        smoothPtrY += (my - smoothPtrY) * posLerp;
-        === END ARCHIVED === */
-
+        // 3. Smooth themeMix (syncs particle palette & WebGL shader)
         const targetMix = prismaticMode ? 1 : 0;
         if (reducedMotion) {
           themeMix = targetMix;
@@ -2112,31 +2197,47 @@
           if (Math.abs(targetMix - themeMix) < 0.001) themeMix = targetMix;
         }
 
-        if (burstTimer > 0 && !reducedMotion) {
-          burstTimer = Math.max(0, burstTimer - dt / 0.85);
-        }
-        const smoothBurst = burstTimer * burstTimer * (3 - 2 * burstTimer) * burstPeak;
-
-        // 5a. Render legacy interactive Cyber Particle Mesh background
+        // 4a. Render interactive Cyber Particle Mesh background
         drawParticles(dt);
 
-        // 5b. Render WebGL optical card backlight (or transparent 2D fallback)
-        if (gl && glProg && locs) {
+        // 4b. Render WebGL optical card backlight (Hardware GPU mode only; CSS handles Software mode)
+        if (!lowPerfMode && gl && glProg && locs) {
+          const pointerTracking = hasPointer && pointerActive && (now - lastPointerMoveNow) < POINTER_IDLE_MS;
+          const orbitRX = cardW * 0.62;
+          const orbitRY = cardH * 0.72;
+
+          if (!pointerTracking && !reducedMotion) {
+            orbitPhase = (orbitPhase + dt * ORBIT_SPEED) % TWO_PI;
+            targetMX = Math.cos(orbitPhase) * orbitRX;
+            targetMY = Math.sin(orbitPhase) * orbitRY;
+          } else if (pointerTracking) {
+            targetMX = mx - cardCX;
+            targetMY = my - cardCY;
+          }
+
+          const followRate = pointerTracking ? 8.5 : 7.0;
+          const follow = reducedMotion ? 1 : (1 - Math.exp(-dt * followRate));
+          smoothMX += (targetMX - smoothMX) * follow;
+          smoothMY += (targetMY - smoothMY) * follow;
+
+          if (pointerTracking) {
+            const nx = smoothMX / Math.max(orbitRX, 1);
+            const ny = smoothMY / Math.max(orbitRY, 1);
+            if (nx * nx + ny * ny > 1e-4) {
+              orbitPhase = Math.atan2(ny, nx);
+            }
+          }
+
+          if (burstTimer > 0 && !reducedMotion) {
+            burstTimer = Math.max(0, burstTimer - dt / 0.85);
+          }
+          const smoothBurst = burstTimer * burstTimer * (3 - 2 * burstTimer) * burstPeak;
+
           gl.clear(gl.COLOR_BUFFER_BIT);
           gl.uniform2f(locs.pixelRes, canvas.width, canvas.height);
-          gl.uniform1f(locs.scale, scale);
+          gl.uniform1f(locs.scale, canvas.width / Math.max(glCssW, 1));
           gl.uniform1f(locs.themeMix, themeMix);
-          /* === ARCHIVED BACKGROUND (Micro-LED Light Field): uniform uploads ===
-          const influenceRadius = vw < 768 ? 150 : 230;
-          gl.uniform2f(locs.viewport, vw, vh);
-          gl.uniform1f(locs.time, elapsed);
-          gl.uniform1f(locs.spacing, spacing);
-          gl.uniform2f(locs.gridOffset, gridOffsetX, gridOffsetY);
-          gl.uniform2f(locs.pointerPos, smoothPtrX, smoothPtrY);
-          gl.uniform1f(locs.pointerStrength, pointerStrength);
-          gl.uniform1f(locs.influenceRadius, influenceRadius);
-          === END ARCHIVED === */
-          gl.uniform2f(locs.cardCenter, cardCX, cardCY);
+          gl.uniform2f(locs.cardCenter, cardCX - glLeft, cardCY - glTop);
           gl.uniform2f(locs.half, cardW * 0.5, cardH * 0.5);
           gl.uniform1f(locs.radius, cardRadius);
           gl.uniform1f(locs.bleed, bleed);
@@ -2144,8 +2245,6 @@
           gl.uniform1f(locs.burst, smoothBurst);
           gl.uniformMatrix3fv(locs.invH, false, invH);
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-        } else {
-          draw2DFallback(smoothBurst);
         }
 
         lastDrawNow = now;
@@ -2159,8 +2258,10 @@
         if (Math.abs((prismaticMode ? 1 : 0) - themeMix) > 0.001) return true;
         if (Math.abs(targetTiltX - curTiltX) > 0.002 || Math.abs(targetTiltY - curTiltY) > 0.002) return true;
         if (Math.abs(mx - rx) > 0.3 || Math.abs(my - ry) > 0.3) return true;
+        const targetCurScale = cursorHovering ? 1.75 : 1;
+        if (Math.abs(targetCurScale - curScale) > 0.005) return true;
         const pointerTracking = hasPointer && pointerActive && (now - lastPointerMoveNow) < POINTER_IDLE_MS;
-        if (pointerTracking && (Math.abs(targetMX - smoothMX) > 0.35 || Math.abs(targetMY - smoothMY) > 0.35)) return true;
+        if (!lowPerfMode && pointerTracking && (Math.abs(targetMX - smoothMX) > 0.35 || Math.abs(targetMY - smoothMY) > 0.35)) return true;
         return false;
       }
 
@@ -2168,23 +2269,38 @@
         rafId = requestAnimationFrame(tick);
         if (!lastTime) {
           lastTime = now;
+          lastCursorTime = now;
           lastDrawNow = now;
         }
-        const frameMs = now - lastTime;
+
+        // True browser rAF frame delta (unaffected by intentional scene throttling)
+        const rawFrameMs = now - lastCursorTime;
+
+        // Always update custom cursor at full monitor refresh rate (never throttled by scene cadence)
+        const cursorDt = Math.min(0.05, Math.max(0.001, rawFrameMs * 0.001));
+        lastCursorTime = now;
+        updateCursor(cursorDt);
+
         const active = isInteractiveActive(now);
 
-        // Idle throttle: cap idle orbit & particle drift to ~60fps on high-refresh displays
-        if (!active && (now - lastDrawNow) < 16.0) {
+        // Scene frame pacing: ~40fps particles in Software/Low-Perf mode; ~60fps idle (14.5ms avoids 60Hz jitter drops) / full interactive on GPU
+        const minSceneInterval = lowPerfMode ? 24.0 : (active ? 0.0 : 14.5);
+        if (minSceneInterval > 0 && (now - lastDrawNow) < minSceneInterval) {
           return;
         }
 
-        // One-way adaptive scale governor (1.0 -> 0.75) after 1.5s warm-up debounce, never bounces back
-        if (active && gl && !downgradedScale && (now - START_NOW) > 1500 && frameMs < 120) {
-          if (frameMs > 20.5) {
+        // Two-stage one-way adaptive performance governor (catches even severe >120ms software frame stalls)
+        if (gl && !lowPerfMode && (now - START_NOW) > 1200 && rawFrameMs < 1000) {
+          const threshold = downgradedScale ? 36.0 : 26.0;
+          if (rawFrameMs > threshold) {
             slowFrameCount++;
-            if (slowFrameCount >= 24) {
+            if (!downgradedScale && slowFrameCount >= 18) {
               downgradedScale = true;
-              scaleCap = 0.75;
+              scaleCap = 0.65;
+              slowFrameCount = 0;
+              syncMetrics();
+            } else if (downgradedScale && slowFrameCount >= 20) {
+              enterLowPerfMode();
               syncMetrics();
             }
           } else if (slowFrameCount > 0) {
@@ -2205,6 +2321,7 @@
         }
         if (rafId === null) {
           lastTime = 0;
+          lastCursorTime = 0;
           lastDrawNow = 0;
           rafId = requestAnimationFrame(tick);
         }
@@ -2219,12 +2336,17 @@
 
       if (!reducedMotion) {
         cardRig.style.opacity = '0';
-        cardRig.style.transform = 'translate3d(0px, 36.00px, 0px) scale(0.9400) rotateX(0.000deg) rotateY(0.000deg)';
-        lastTransformKey = '36.00|0.9400|0.000|0.000';
-        updateInvHomography(0, 0, 36, 0.94);
+        if (lowPerfMode) {
+          cardRig.style.transform = 'translate3d(0px, 36.00px, 0px) scale(0.9400)';
+          lastTransformKey = 'flat|36.00|0.9400';
+        } else {
+          cardRig.style.transform = 'translate3d(0px, 36.00px, 0px) scale(0.9400) rotateX(0.000deg) rotateY(0.000deg)';
+          lastTransformKey = '36.00|0.9400|0.000|0.000';
+          updateInvHomography(0, 0, 36, 0.94);
+        }
       }
 
-      // Single passive pointermove listener (stores coordinates only — zero DOM reads/writes)
+      // Single passive pointermove listener (instant compositor dot sync + hover state without body:has)
       if (canHover) {
         window.addEventListener('pointermove', e => {
           mx = e.clientX;
@@ -2234,15 +2356,38 @@
           const now = performance.now();
           lastPointerMoveNow = now;
           lastInputNow = now;
+
+          const target = e.target;
+          const nextHover = !!(target && target.closest && target.closest('a, button, .btn-back, .btn-primary-cta'));
+          if (nextHover !== cursorHovering) {
+            cursorHovering = nextHover;
+            if (cur) cur.classList.toggle('is-hover', cursorHovering);
+            if (ring) ring.classList.toggle('is-hover', cursorHovering);
+          }
+
+          if (reducedMotion) {
+            rx = mx;
+            ry = my;
+            curScale = cursorHovering ? 1.75 : 1;
+            ringScale = cursorHovering ? 1.5 : 1;
+            updateCursor(0);
+          } else {
+            syncCursorDot();
+          }
         }, { passive: true });
 
         document.addEventListener('mouseleave', () => {
           pointerActive = false;
+          if (cursorHovering) {
+            cursorHovering = false;
+            if (cur) cur.classList.remove('is-hover');
+            if (ring) ring.classList.remove('is-hover');
+          }
           lastInputNow = performance.now();
         });
       }
 
-      // Monochrome White (default) <-> Click 360-degree Flare + Full-Screen Prismatic Color Sync
+      // Monochrome White <-> Click 360-degree Flare + Full-Screen Prismatic Color Sync
       card.addEventListener('click', e => {
         if (e.target && e.target.closest && e.target.closest('.card-actions, a, button')) return;
         prismaticMode = !prismaticMode;
@@ -2256,6 +2401,12 @@
           themeMix = prismaticMode ? 1 : 0;
           burstTimer = 0;
           renderFrame(0, performance.now());
+        } else if (lowPerfMode) {
+          if (cardBacklight) {
+            cardBacklight.classList.add('is-burst');
+            if (burstCssTimer) clearTimeout(burstCssTimer);
+            burstCssTimer = setTimeout(() => cardBacklight.classList.remove('is-burst'), 520);
+          }
         } else {
           burstPeak = prismaticMode ? 1.0 : 0.55;
           burstTimer = 1.0;
@@ -2264,12 +2415,15 @@
 
       canvas.addEventListener('webglcontextlost', e => {
         e.preventDefault();
-        stop();
+        if (!lowPerfMode) stop();
       });
 
       canvas.addEventListener('webglcontextrestored', () => {
+        if (lowPerfMode) return;
         gl = null;
-        initWebGL();
+        if (!initWebGL()) {
+          enterLowPerfMode();
+        }
         syncMetrics();
         if (!document.hidden) start();
       });
